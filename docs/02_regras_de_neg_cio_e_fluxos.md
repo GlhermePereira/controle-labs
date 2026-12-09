@@ -10,18 +10,6 @@
 
 ---
 
-## 2. Estados da Sala
-```mermaid
-stateDiagram-v2
-    [*] --> Disponivel
-    Disponivel --> EmUso : Iniciar uso (chave entregue)
-    EmUso --> Disponivel : Encerrar uso (chave devolvida)
-    Disponivel --> EmManutencao : Marcar manutenção
-    EmManutencao --> Disponivel : Liberar sala
-```
-
----
-
 ## 3. Fluxo Principal (Balcão do Almoxarifado)
 1. **Login:** Operador do Almoxarifado entra no sistema.
 2. **Cadastros:** Mantém as listas de **Salas** e **Professores** atualizadas via formulários CRUD.

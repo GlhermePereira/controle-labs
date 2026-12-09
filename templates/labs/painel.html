@@ -1,110 +1,132 @@
 {% extends "labs/base.html" %}
 {% block title %}Painel — Almoxarifado{% endblock %}
 {% block content %}
-<div class="page">
-  <header class="page-header">
+<section class="pagina">
+  <header class="cabecalho-pagina">
     <div>
-      <h1>Painel de Salas ao Vivo</h1>
-      <p>Controle de chaves e professores em tempo real • Turno Noite</p>
+      <span class="sobretitulo">Visão geral</span>
+      <h1>Painel de salas</h1>
+      <p>Acompanhe a disponibilidade e a utilização dos laboratórios.</p>
     </div>
   </header>
-
-  <section class="summary">
-    <article><span>Salas Disponíveis</span><strong>{{ disponiveis }}</strong></article>
-    <article><span>Salas em Uso</span><strong>{{ em_uso }}</strong></article>
-    <article><span>Em Manutenção</span><strong>{{ manutencao }}</strong></article>
+  <section class="cartoes-resumo" aria-label="Filtrar salas por situação">
+    <button class="cartao-resumo ativo" type="button" data-filtro="TODAS" aria-pressed="true">
+      <span>Todas</span><strong>{{ salas_com_uso|length }}</strong>
+    </button>
+    <button class="cartao-resumo" type="button" data-filtro="DISPONIVEL" aria-pressed="false">
+      <span>Disponíveis</span><strong>{{ disponiveis }}</strong>
+    </button>
+    <button class="cartao-resumo cartao-em-uso" type="button" data-filtro="EM_USO" aria-pressed="false">
+      <span>Em uso</span><strong>{{ em_uso }}</strong>
+    </button>
+    <button class="cartao-resumo cartao-manutencao" type="button" data-filtro="MANUTENCAO" aria-pressed="false">
+      <span>Em manutenção</span><strong>{{ manutencao }}</strong>
+    </button>
   </section>
-
-  <div class="filters">
-    <input id="busca" type="search" placeholder="Buscar por sala ou professor..." aria-label="Buscar sala ou professor">
-    <div class="filter-buttons" aria-label="Filtros de status">
-      <button type="button" class="filter active" data-situacao="TODAS">Todas</button>
-      <button type="button" class="filter" data-situacao="DISPONIVEL">Disponíveis</button>
-      <button type="button" class="filter" data-situacao="EM_USO">Em Uso</button>
-      <button type="button" class="filter" data-situacao="MANUTENCAO">Manutenção</button>
-    </div>
+  <div class="busca-salas">
+    <label for="busca-sala">Buscar por sala, laboratório ou professor</label>
+    <input id="busca-sala" type="search" placeholder="Ex.: LAB-01 ou Carlos Silva" autocomplete="off">
   </div>
-
-  <section class="lab-grid">
+  <section class="grade-salas" aria-label="Salas cadastradas">
     {% for item in salas_com_uso %}
       {% with sala=item.sala uso=item.uso %}
-      <article class="lab-card" data-situacao="{{ sala.status }}" data-busca="{{ sala.codigo }} {{ sala.get_tipo_display }}{% if uso %} {{ uso.professor.nome }}{% endif %}">
+      <article class="cartao-sala" data-situacao="{{ sala.status }}" data-busca="{{ sala.codigo }} {{ sala.get_tipo_display }}{% if uso %} {{ uso.professor.nome }}{% endif %}">
         <header>
-          <div><h2>{{ sala.codigo }}</h2><p>{{ sala.get_tipo_display }} • {{ sala.capacidade }} lugares</p></div>
-          <span class="badge {{ sala.status|lower }}">{{ sala.get_status_display }}</span>
+          <div><h2>{{ sala.codigo }}</h2><p>{{ sala.get_tipo_display }} <span>•</span> {{ sala.capacidade }} lugares</p></div>
+          <span class="selo selo-{{ sala.status|lower }}">{{ sala.get_status_display }}</span>
         </header>
-        {% if uso %}
-          <div class="card-info">
+        <div class="informacoes-sala">
+          {% if uso %}
             <strong>{{ uso.professor.nome }}</strong>
             <small>Entrada às {{ uso.entrada_em|time:"H:i" }}</small>
-          </div>
-        {% else %}
-          <div class="card-info {% if sala.status == 'MANUTENCAO' %}warning{% endif %}">
-            {% if sala.status == "MANUTENCAO" %}<span>Sala indisponível para uso.</span>
-            {% elif sala.status == "DISPONIVEL" %}<span>Chave disponível no balcão.</span>{% endif %}
-          </div>
-        {% endif %}
-        <footer>
-          {% if sala.status == "EM_USO" %}
-            <form action="{% url 'encerrar_uso' uso.pk %}" method="post">{% csrf_token %}<button class="button danger" type="submit">Encerrar Uso</button></form>
-          {% elif sala.status == "DISPONIVEL" %}
-            <button class="button primary" type="button" onclick="abrirEntrada('{{ sala.pk }}', '{{ sala.codigo }}')">Iniciar Uso</button>
-            <form action="{% url 'alternar_manutencao' sala.pk %}" method="post">{% csrf_token %}<button class="button secondary" type="submit">Manutenção</button></form>
           {% elif sala.status == "MANUTENCAO" %}
-            <form action="{% url 'alternar_manutencao' sala.pk %}" method="post">{% csrf_token %}<button class="button secondary" type="submit">Liberar Sala</button></form>
+            <span>Sala indisponível para uso.</span>
+          {% else %}
+            <span>Chave disponível no balcão.</span>
+          {% endif %}
+        </div>
+        <footer class="acoes-cartao">
+          {% if uso and pode_movimentar %}
+            <form class="grade-acoes-sala acao-unica" action="{% url 'encerrar_uso' uso.pk %}" method="post" onsubmit="return confirm('Confirma o encerramento do uso da sala?')">
+              {% csrf_token %}
+              <button class="botao botao-destrutivo" type="submit">Encerrar uso</button>
+            </form>
+          {% elif sala.status == "DISPONIVEL" and pode_movimentar %}
+            <form class="selecao-professor" id="iniciar-uso-{{ sala.pk }}" action="{% url 'iniciar_uso' %}" method="post" onsubmit="return confirm('Confirma o início do uso da sala?')">
+              {% csrf_token %}
+              <input type="hidden" name="sala_id" value="{{ sala.pk }}">
+              <label for="professor-{{ sala.pk }}">Professor responsável</label>
+              <select id="professor-{{ sala.pk }}" name="professor_id" required>
+                <option value="" selected disabled>Selecione um professor...</option>
+                {% for professor in professores %}
+                  <option value="{{ professor.pk }}">{{ professor.nome }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            <div class="grade-acoes-sala">
+              <button class="botao botao-primario" type="submit" form="iniciar-uso-{{ sala.pk }}">Iniciar uso</button>
+              <form action="{% url 'alternar_manutencao' sala.pk %}" method="post" onsubmit="return confirm('Confirma a alteração da situação de manutenção da sala?')">
+                {% csrf_token %}
+                <button class="botao botao-secundario" type="submit">Manutenção</button>
+              </form>
+            </div>
+          {% elif sala.status == "MANUTENCAO" %}
+            {% if pode_movimentar %}
+              <form class="grade-acoes-sala acao-unica" action="{% url 'alternar_manutencao' sala.pk %}" method="post" onsubmit="return confirm('Confirma a liberação da sala da manutenção?')">
+                {% csrf_token %}
+                <button class="botao botao-secundario" type="submit">Liberar sala</button>
+              </form>
+            {% else %}
+              <span class="texto-secundario">Acesso somente para consulta</span>
+            {% endif %}
+          {% elif uso %}
+            <span class="texto-secundario">Acesso somente para consulta</span>
           {% endif %}
         </footer>
       </article>
       {% endwith %}
     {% empty %}
-      <p>Nenhuma sala cadastrada.</p>
+      <div class="estado-vazio">Nenhuma sala cadastrada.</div>
     {% endfor %}
+    <div class="estado-vazio" id="nenhuma-sala-filtrada" hidden>Nenhuma sala corresponde a este filtro.</div>
   </section>
-</div>
-
-<dialog id="entrada">
-  <form method="post" action="{% url 'iniciar_uso' %}">
-    {% csrf_token %}
-    <h2 id="entrada-titulo">Iniciar uso</h2>
-    <input type="hidden" name="sala_id" id="entrada-sala">
-    <label>Professor
-      <select name="professor_id" required>
-        {% for professor in professores %}
-          <option value="{{ professor.pk }}">{{ professor.nome }} ({{ professor.matricula }})</option>
-        {% endfor %}
-      </select>
-    </label>
-    <div class="modal-actions">
-      <button type="button" class="button secondary" onclick="document.querySelector('#entrada').close()">Cancelar</button>
-      <button type="submit" class="button primary">Confirmar entrada</button>
-    </div>
-  </form>
-</dialog>
-
+</section>
 <script>
-function abrirEntrada(id_sala, codigo_sala) {
-  document.querySelector("#entrada-sala").value = id_sala;
-  document.querySelector("#entrada-titulo").textContent = "Entregar chave — " + codigo_sala;
-  document.querySelector("#entrada").showModal();
-}
-const cartoes = [...document.querySelectorAll(".lab-card")];
+const botoesFiltro = document.querySelectorAll("[data-filtro]");
+const cartoesSala = document.querySelectorAll(".cartao-sala");
+const mensagemSemResultado = document.querySelector("#nenhuma-sala-filtrada");
+const campoBusca = document.querySelector("#busca-sala");
 let situacaoSelecionada = "TODAS";
-function aplicarFiltros() {
-  const termoBusca = document.querySelector("#busca").value.trim().toLowerCase();
-  cartoes.forEach(cartao => {
-    const situacaoCompativel = situacaoSelecionada === "TODAS" || cartao.dataset.situacao === situacaoSelecionada;
-    const buscaCompativel = !termoBusca || cartao.dataset.busca.toLowerCase().includes(termoBusca);
-    cartao.classList.toggle("hidden", !(situacaoCompativel && buscaCompativel));
-  });
-}
-document.querySelectorAll(".filter").forEach(botao => {
+
+botoesFiltro.forEach(botao => {
   botao.addEventListener("click", () => {
-    situacaoSelecionada = botao.dataset.situacao;
-    document.querySelectorAll(".filter").forEach(filtro => filtro.classList.remove("active"));
-    botao.classList.add("active");
+    situacaoSelecionada = botao.dataset.filtro;
+    botoesFiltro.forEach(opcao => {
+      const selecionado = opcao === botao;
+      opcao.classList.toggle("ativo", selecionado);
+      opcao.setAttribute("aria-pressed", selecionado);
+    });
     aplicarFiltros();
   });
 });
-document.querySelector("#busca").addEventListener("input", aplicarFiltros);
+
+function aplicarFiltros() {
+  const termoBusca = campoBusca.value.trim().toLocaleLowerCase("pt-BR");
+  let quantidadeVisivel = 0;
+
+  cartoesSala.forEach(cartao => {
+    const situacaoCompativel =
+      situacaoSelecionada === "TODAS" || cartao.dataset.situacao === situacaoSelecionada;
+    const buscaCompativel =
+      !termoBusca || cartao.dataset.busca.toLocaleLowerCase("pt-BR").includes(termoBusca);
+    const visivel = situacaoCompativel && buscaCompativel;
+    cartao.hidden = !visivel;
+    if (visivel) quantidadeVisivel += 1;
+  });
+
+  mensagemSemResultado.hidden = quantidadeVisivel > 0;
+}
+
+campoBusca.addEventListener("input", aplicarFiltros);
 </script>
 {% endblock %}

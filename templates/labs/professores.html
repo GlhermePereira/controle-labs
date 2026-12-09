@@ -1,26 +1,46 @@
 {% extends "labs/base.html" %}
-{% block title %}Cadastro de Professores{% endblock %}
+{% block title %}Cadastro de professores{% endblock %}
 {% block content %}
-<div class="page">
-  <header class="page-header">
-    <div><h1>Cadastro de Professores</h1><p>Somente o Almoxarifado cadastra, edita ou inativa professores</p></div>
-    <a class="button primary" href="{% url 'criar_professor' %}">Novo professor</a>
+<section class="pagina">
+  <header class="cabecalho-pagina">
+    <div><span class="sobretitulo">Cadastros</span><h1>Professores</h1><p>Consulte e mantenha os dados dos professores.</p></div>
+    {% if pode_movimentar %}
+      <a class="botao botao-primario" href="{% url 'criar_professor' %}">Novo professor</a>
+    {% endif %}
   </header>
-  <section class="table-card">
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Matrícula</th><th>Nome</th><th>E-mail</th><th>Curso / Área</th><th>Ações</th></tr></thead>
+  <section class="cartao-listagem">
+    <div class="tabela-responsiva">
+      <table class="tabela-registros">
+        <thead><tr><th>Matrícula</th><th>Nome</th><th>E-mail</th><th>Área</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody>
           {% for professor in professores %}
-            <tr><td class="code">{{ professor.matricula }}</td><td>{{ professor.nome }}</td><td>{{ professor.email }}</td><td>{{ professor.area }}</td>
-              <td class="actions"><a class="button small secondary" href="{% url 'editar_professor' professor.pk %}">Editar</a>
-                <form method="post" action="{% url 'excluir_professor' professor.pk %}" onsubmit="return confirm('Excluir ou inativar este professor?')">{% csrf_token %}<button class="button small danger-light" type="submit">Excluir</button></form>
+            <tr>
+              <td data-label="Matrícula"><span class="codigo-registro">{{ professor.matricula }}</span></td>
+              <td data-label="Nome">{{ professor.nome }}</td>
+              <td data-label="E-mail">{{ professor.email }}</td>
+              <td data-label="Área">{{ professor.area }}</td>
+              <td data-label="Situação"><div class="selos-registro">{% if professor.ativo %}<span class="selo selo-ativo">Ativo</span>{% else %}<span class="selo selo-inativo">Inativo</span>{% endif %}</div></td>
+              <td data-label="Ações" class="acoes-registro">
+                <div class="acoes-registro-conteudo">
+                  {% if pode_movimentar %}
+                    <a class="botao botao-secundario botao-compacto" href="{% url 'editar_professor' professor.pk %}">Editar</a>
+                  {% endif %}
+                  {% if pode_administrar %}
+                    <form method="post" action="{% url 'excluir_professor' professor.pk %}" onsubmit="return confirm('{% if professor.usos.exists %}Confirma a inativação deste professor?{% else %}Confirma a exclusão permanente deste professor?{% endif %}')">
+                      {% csrf_token %}
+                      <button class="botao botao-destrutivo botao-compacto" type="submit">{% if professor.usos.exists %}Inativar{% else %}Excluir{% endif %}</button>
+                    </form>
+                  {% endif %}
+                  {% if not pode_movimentar %}<span class="texto-secundario">Somente leitura</span>{% endif %}
+                </div>
               </td>
             </tr>
-          {% empty %}<tr><td colspan="5">Nenhum professor cadastrado.</td></tr>{% endfor %}
+          {% empty %}
+            <tr><td class="celula-vazia" colspan="6">Nenhum professor cadastrado.</td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
-</div>
+</section>
 {% endblock %}

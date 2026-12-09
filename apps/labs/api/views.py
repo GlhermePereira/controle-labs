@@ -3,6 +3,7 @@ from rest_framework import status as codigo_http
 from rest_framework import viewsets as conjuntos_visoes
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
+from rest_framework.permissions import DjangoModelPermissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -37,7 +38,10 @@ class VisaoTokenEmail(APIView):
         )
         if not operador:
             return Response(
-                {"erro": "Credenciais inválidas."},
+                {
+                    "erro": "Não foi possível autenticar.",
+                    "detalhes": {"credenciais": ["E-mail ou senha inválidos."]},
+                },
                 status=codigo_http.HTTP_401_UNAUTHORIZED,
             )
         token_atualizacao = RefreshToken.for_user(operador)
@@ -50,6 +54,7 @@ class VisaoTokenEmail(APIView):
 class ConjuntoVisoesSala(conjuntos_visoes.ModelViewSet):
     queryset = Sala.objects.all()
     serializer_class = SerializadorSala
+    permission_classes = [DjangoModelPermissions]
     lookup_url_kwarg = "id_sala"
 
     def get_queryset(self):
@@ -74,12 +79,16 @@ class ConjuntoVisoesSala(conjuntos_visoes.ModelViewSet):
             sala.alternar_manutencao()
             return Response(SerializadorSala(sala).data)
         except ErroRegraNegocio as erro:
-            return Response({"erro": str(erro)}, status=codigo_http.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"erro": "Não foi possível alterar a manutenção.", "detalhes": {"sala": str(erro)}},
+                status=codigo_http.HTTP_400_BAD_REQUEST,
+            )
 
 
 class ConjuntoVisoesProfessor(conjuntos_visoes.ModelViewSet):
     queryset = Professor.objects.all()
     serializer_class = SerializadorProfessor
+    permission_classes = [DjangoModelPermissions]
     lookup_url_kwarg = "id_professor"
 
     def destroy(self, requisicao, *argumentos, **opcoes):
@@ -94,6 +103,7 @@ class ConjuntoVisoesProfessor(conjuntos_visoes.ModelViewSet):
 class ConjuntoVisoesUso(conjuntos_visoes.ReadOnlyModelViewSet):
     queryset = UsoSala.objects.select_related("sala", "professor").all()
     serializer_class = SerializadorUsoSala
+    permission_classes = [DjangoModelPermissions]
     lookup_url_kwarg = "id_uso"
 
     def get_queryset(self):
@@ -115,7 +125,10 @@ class ConjuntoVisoesUso(conjuntos_visoes.ReadOnlyModelViewSet):
             )
             return Response(SerializadorUsoSala(uso).data, status=codigo_http.HTTP_201_CREATED)
         except ErroRegraNegocio as erro:
-            return Response({"erro": str(erro)}, status=codigo_http.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"erro": "Não foi possível iniciar o uso.", "detalhes": {"uso": str(erro)}},
+                status=codigo_http.HTTP_400_BAD_REQUEST,
+            )
 
     @action(detail=True, methods=["post"])
     def encerrar(self, requisicao, id_uso=None):
@@ -124,4 +137,7 @@ class ConjuntoVisoesUso(conjuntos_visoes.ReadOnlyModelViewSet):
             uso = ServicoUso.encerrar(uso, requisicao.data.get("observacao", "").strip())
             return Response(SerializadorUsoSala(uso).data)
         except ErroRegraNegocio as erro:
-            return Response({"erro": str(erro)}, status=codigo_http.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"erro": "Não foi possível encerrar o uso.", "detalhes": {"uso": str(erro)}},
+                status=codigo_http.HTTP_400_BAD_REQUEST,
+            )

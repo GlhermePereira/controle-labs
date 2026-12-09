@@ -1,0 +1,10 @@
+{% extends "labs/base.html" %}
+{% block title %}{{ codigo }} — {{ titulo }}{% endblock %}
+{% block content %}
+<section class="pagina pagina-erro">
+  <span class="codigo-erro">{{ codigo }}</span>
+  <h1>{{ titulo }}</h1>
+  <p>{{ descricao }}</p>
+  <a class="botao botao-primario" href="{% url 'painel' %}">Voltar ao painel</a>
+</section>
+{% endblock %}

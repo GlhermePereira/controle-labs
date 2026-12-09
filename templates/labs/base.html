@@ -5,43 +5,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Almoxarifado{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <meta name="theme-color" content="#1A1A1A">
+  <link rel="stylesheet" href="{% static 'css/estilo.css' %}">
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div>
-        <div class="brand">
-          <strong>Fatec Praia Grande</strong>
-          <small>Almoxarifado 24h</small>
-        </div>
-        <nav class="nav">
-          <a href="{% url 'painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}active{% endif %}">Painel ao Vivo</a>
-          <a href="{% url 'listar_salas' %}" class="{% if 'sala' in request.resolver_match.url_name %}active{% endif %}">Salas</a>
-          <a href="{% url 'listar_professores' %}" class="{% if 'professor' in request.resolver_match.url_name %}active{% endif %}">Professores</a>
-        </nav>
-      </div>
-      <div class="operator">
-        <div>
+  <header class="cabecalho">
+    <a class="marca" href="{% if request.user.is_authenticated %}{% url 'painel' %}{% else %}{% url 'entrar' %}{% endif %}">
+      <span class="marca-simbolo" aria-hidden="true">F</span>
+      <span><strong>Controle de Laboratórios</strong><small>Fatec Praia Grande</small></span>
+    </a>
+    {% if request.user.is_authenticated %}
+      <nav class="navegacao" aria-label="Navegação principal">
+        <a href="{% url 'painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}ativo{% endif %}">Painel</a>
+        <a href="{% url 'listar_salas' %}" class="{% if 'sala' in request.resolver_match.url_name %}ativo{% endif %}">Gerenciar Salas (CRUD)</a>
+        <a href="{% url 'listar_professores' %}" class="{% if 'professor' in request.resolver_match.url_name %}ativo{% endif %}">Professores</a>
+      </nav>
+      <div class="conta-usuario">
+        <span class="dados-usuario">
           <strong>{{ request.user.nome|default:request.user.email }}</strong>
-          <small>{{ request.user.email }}</small>
-        </div>
+          {% if perfil %}<small>{{ perfil }}</small>{% endif %}
+        </span>
         <form action="{% url 'sair' %}" method="post">
           {% csrf_token %}
-          <button type="submit" class="icon-button" title="Sair" aria-label="Sair">Sair</button>
+          <button type="submit" class="botao botao-secundario botao-sair">Sair</button>
         </form>
       </div>
-    </aside>
-    <main class="content">
-      {% if messages %}
-        <div class="messages">
-          {% for message in messages %}
-            <div class="message {{ message.tags }}">{{ message }}</div>
-          {% endfor %}
-        </div>
-      {% endif %}
-      {% block content %}{% endblock %}
-    </main>
-  </div>
+    {% endif %}
+  </header>
+  <main class="conteudo">
+    {% if messages %}
+      <div class="lista-alertas" aria-live="polite">
+        {% for message in messages %}
+          <div class="alerta alerta-{% if message.tags == 'success' %}sucesso{% elif message.tags == 'error' %}erro{% elif message.tags == 'warning' %}aviso{% else %}informacao{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="rodape">Fatec Praia Grande <span>•</span> Sistema de Controle de Laboratórios</footer>
 </body>
 </html>

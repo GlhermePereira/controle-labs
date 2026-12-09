@@ -9,7 +9,7 @@ A estratégia aqui é manter o **domínio enxuto (3 entidades)** para explicar e
 - **Servidor Web + ORM:** Django `5.x` (Templates HTML + ORM relacional + Migrations)
 - **API REST + Docs:** Django REST Framework (`DRF`) + `drf-spectacular` (Swagger OpenAPI)
 - **Auth:** Sessão no Web App + JWT (`SimpleJWT`) na API
-- **Banco de Dados:** SQLite (dev/prova rápida) / PostgreSQL (produção/Docker)
+- **Banco de Dados:** SQLite (dev/prova rápida)
 - **Testes & Ambiente:** `pytest` + `pytest-django`, `.env` (`python-dotenv`), `Docker`
 
 ---
@@ -38,7 +38,6 @@ controle_labs/
 │       ├── views.py        # Telas CRUD e painel 24h do Almoxarifado
 │       ├── urls.py         # Rotas Web
 │       └── api/            # Serializadores e rotas /api/v1/
-├── templates/              # HTML base, login, painel 24h e formulários CRUD
 ├── tests/                  # Testes pytest (regras, POO e API)
 ├── .env.example
 ├── Dockerfile

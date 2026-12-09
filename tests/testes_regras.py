@@ -1,15 +1,22 @@
 import pytest
+from django.contrib.auth.models import Group
+from django.core.management import call_command
 from django.test import Client
 from rest_framework.test import APIClient
-
 from apps.core.erros import ErroRegraNegocio
 from apps.labs.models import OperadorAlmoxarifado, Professor, Sala, UsoSala
+from apps.labs.permissoes import (
+    GRUPO_ADMINISTRADOR,
+    GRUPO_CONSULTA,
+    GRUPO_COORDENADOR,
+    garantir_grupos,
+)
 from apps.labs.servicos import ServicoUso
 
 
 @pytest.fixture
 def operador(db):
-    return OperadorAlmoxarifado.objects.create_user(
+    return OperadorAlmoxarifado.objects.create_superuser(
         email="operador@fatec.sp.gov.br",
         password="teste123",
         nome="Operador",
@@ -73,6 +80,36 @@ def teste_telas_de_cadastro_exigem_sessao(operador):
 
 
 @pytest.mark.django_db
+def teste_crud_de_sala_pelo_formulario(operador):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(
+        "/salas/nova/",
+        {"codigo": "lab99", "tipo": Sala.Tipo.REDES, "capacidade": 24},
+    )
+    assert resposta.status_code == 302
+    sala = Sala.objects.get(codigo="LAB99")
+    resposta = cliente.get("/salas/")
+    assert resposta.status_code == 200
+    assert b"LAB99" in resposta.content
+
+    resposta = cliente.post(
+        f"/salas/{sala.pk}/editar/",
+        {"codigo": "lab99", "tipo": Sala.Tipo.REDES, "capacidade": 30},
+    )
+    assert resposta.status_code == 302
+    sala.refresh_from_db()
+    assert sala.capacidade == 30
+
+    assert cliente.get(f"/salas/{sala.pk}/excluir/").status_code == 405
+    assert Sala.objects.filter(pk=sala.pk).exists()
+    resposta = cliente.post(f"/salas/{sala.pk}/excluir/")
+    assert resposta.status_code == 302
+    assert not Sala.objects.filter(pk=sala.pk).exists()
+
+
+@pytest.mark.django_db
 def teste_api_autenticada(operador, sala, professor):
     cliente_api = APIClient()
     resposta_token = cliente_api.post(
@@ -90,9 +127,181 @@ def teste_api_autenticada(operador, sala, professor):
 
 
 @pytest.mark.django_db
-def teste_rota_api_de_manutencao_em_portugues(operador, sala):
+def teste_api_alternar_manutencao_da_sala(operador, sala):
     cliente_api = APIClient()
     cliente_api.force_authenticate(operador)
     resposta = cliente_api.post(f"/api/v1/salas/{sala.pk}/manutencao/")
     assert resposta.status_code == 200
     assert resposta.data["status"] == Sala.Situacao.MANUTENCAO
+
+
+@pytest.mark.django_db
+def teste_mensagem_de_sala_cadastrada(operador):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(
+        "/salas/nova/",
+        {"codigo": "lab-feedback", "tipo": Sala.Tipo.HARDWARE, "capacidade": 18},
+        follow=True,
+    )
+
+    assert resposta.status_code == 200
+    assert b"Sala LAB-FEEDBACK cadastrada com sucesso" in resposta.content
+    assert "18 lugares disponíveis".encode() in resposta.content
+
+
+@pytest.mark.django_db
+def teste_painel_exibe_filtros_e_seletor_acessivel(operador, sala, professor):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.get("/")
+
+    assert resposta.status_code == 200
+    assert b'data-filtro="TODAS"' in resposta.content
+    assert b'data-filtro="DISPONIVEL"' in resposta.content
+    assert b'id="busca-sala"' in resposta.content
+    assert b"Professor respons\xc3\xa1vel" in resposta.content
+    assert b"Selecione um professor..." in resposta.content
+    assert b"onsubmit=" in resposta.content
+
+
+@pytest.mark.django_db
+def teste_edicao_de_sala_descreve_as_alteracoes(operador, sala):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(
+        f"/salas/{sala.pk}/editar/",
+        {"codigo": "lab09", "tipo": Sala.Tipo.REDES, "capacidade": 32},
+        follow=True,
+    )
+
+    assert resposta.status_code == 200
+    sala.refresh_from_db()
+    assert sala.capacidade == 32
+    assert sala.tipo == Sala.Tipo.REDES
+    mensagens = [str(mensagem) for mensagem in resposta.context["messages"]]
+    texto_mensagens = " ".join(mensagens)
+    assert "Capacidade alterada de 40 para 32 lugares." in texto_mensagens
+    assert "Tipo alterado de Informática para Redes." in texto_mensagens
+
+
+@pytest.mark.django_db
+def teste_formulario_sala_exibe_codigo_duplicado(operador, sala):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(
+        "/salas/nova/",
+        {"codigo": f" {sala.codigo.lower()} ", "tipo": Sala.Tipo.REDES, "capacidade": 20},
+    )
+
+    assert resposta.status_code == 200
+    assert "Já existe uma sala com este código".encode() in resposta.content
+    assert "Não foi possível cadastrar a sala".encode() in resposta.content
+
+
+@pytest.mark.django_db
+def teste_registro_inexistente_exibe_pagina_404(operador):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.get("/salas/999999/editar/")
+
+    assert resposta.status_code == 404
+    assert "Página não encontrada".encode() in resposta.content
+    assert b"Voltar ao painel" in resposta.content
+
+
+@pytest.mark.django_db
+def teste_api_retorna_erro_padronizado(operador):
+    cliente_api = APIClient()
+    cliente_api.force_authenticate(operador)
+
+    resposta = cliente_api.get("/api/v1/salas/999999/")
+
+    assert resposta.status_code == 404
+    assert set(resposta.data) == {"erro", "detalhes"}
+    assert resposta.data["erro"] == "O recurso solicitado não foi encontrado."
+
+
+@pytest.mark.django_db
+def teste_login_dos_tres_perfis():
+    garantir_grupos()
+    perfis = [
+        (GRUPO_ADMINISTRADOR, "administrador@fatec.sp.gov.br"),
+        (GRUPO_COORDENADOR, "operador@fatec.sp.gov.br"),
+        (GRUPO_CONSULTA, "consulta@fatec.sp.gov.br"),
+    ]
+    for perfil, email in perfis:
+        usuario = OperadorAlmoxarifado.objects.create_user(
+            email=email,
+            password="teste123",
+            nome=perfil,
+        )
+        usuario.groups.add(Group.objects.get(name=perfil))
+
+        cliente = Client()
+        resposta = cliente.post("/entrar/", {"email": email, "senha": "teste123"})
+
+        assert resposta.status_code == 302
+        assert resposta.url == "/"
+        cliente.logout()
+
+
+@pytest.mark.django_db
+def teste_coordenador_nao_pode_excluir_sala(db, sala):
+    garantir_grupos()
+    coordenador = OperadorAlmoxarifado.objects.create_user(
+        email="coordenador.teste@fatec.sp.gov.br",
+        password="teste123",
+        nome="Coordenador Teste",
+    )
+    coordenador.groups.add(Group.objects.get(name=GRUPO_COORDENADOR))
+
+    cliente = Client()
+    cliente.force_login(coordenador)
+    resposta = cliente.post(f"/salas/{sala.pk}/excluir/", follow=True)
+
+    assert resposta.status_code == 200
+    assert Sala.objects.filter(pk=sala.pk).exists()
+    assert "Somente o perfil Administrador" in resposta.content.decode()
+
+
+@pytest.mark.django_db
+def teste_consulta_nao_pode_criar_sala(db):
+    garantir_grupos()
+    consulta = OperadorAlmoxarifado.objects.create_user(
+        email="consulta.teste@fatec.sp.gov.br",
+        password="teste123",
+        nome="Consulta Teste",
+    )
+    consulta.groups.add(Group.objects.get(name=GRUPO_CONSULTA))
+
+    cliente = Client()
+    cliente.force_login(consulta)
+    resposta = cliente.get("/salas/nova/", follow=True)
+
+    assert resposta.status_code == 200
+    assert "Você não possui permissão para cadastrar salas" in resposta.content.decode()
+    assert b"Nova sala" not in resposta.content
+
+
+@pytest.mark.django_db
+def teste_carregar_dados_e_execucao_repetida(db):
+    call_command("carregar_dados")
+    quantidade_usuarios = OperadorAlmoxarifado.objects.count()
+    quantidade_salas = Sala.objects.count()
+    quantidade_professores = Professor.objects.count()
+    quantidade_usos = UsoSala.objects.count()
+
+    call_command("carregar_dados")
+
+    assert OperadorAlmoxarifado.objects.count() == quantidade_usuarios
+    assert Sala.objects.count() == quantidade_salas
+    assert Professor.objects.count() == quantidade_professores
+    assert UsoSala.objects.count() == quantidade_usos
+    assert Sala.objects.filter(status=Sala.Situacao.EM_USO).count() >= 1
+    assert UsoSala.objects.filter(status_uso=UsoSala.Situacao.ENCERRADO).count() >= 1

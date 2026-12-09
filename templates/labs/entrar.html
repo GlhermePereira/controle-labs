@@ -1,36 +1,33 @@
-{% load static %}
-<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entrada — Almoxarifado</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-</head>
-<body class="login-page">
-  <header class="login-header">
-    <strong>Fatec Praia Grande • Centro Paula Souza</strong>
-    <small>Sistema de Controle de Salas</small>
-  </header>
-  <main class="login-main">
-    <form class="login-card" method="post">
+{% extends "labs/base.html" %}
+{% block title %}Acesso — Controle de Laboratórios{% endblock %}
+{% block content %}
+<section class="area-login">
+  <div class="cartao-login">
+    <div class="introducao-login">
+      <span class="selo-institucional">Acesso institucional</span>
+      <h1>Controle de Laboratórios</h1>
+      <p>Entre para acompanhar salas, professores e movimentações.</p>
+    </div>
+    <form class="formulario formulario-login" method="post">
       {% csrf_token %}
-      <div class="login-title">
-        <h1>Acesso ao Almoxarifado</h1>
-        <p>Painel 24h de controle de laboratórios</p>
-      </div>
-      {% if messages %}
-        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
-      {% endif %}
-      <label>E-mail institucional
-        <input type="email" name="email" required placeholder="operador@fatec.sp.gov.br" autocomplete="username">
-      </label>
-      <label>Senha
-        <input type="password" name="senha" required placeholder="Digite sua senha" autocomplete="current-password">
-      </label>
-      <button type="submit" class="button primary">Entrar no painel</button>
+      <label for="email">E-mail institucional</label>
+      <input id="email" type="email" name="email" required placeholder="operador@fatec.sp.gov.br" autocomplete="username">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" name="senha" required placeholder="Digite sua senha" autocomplete="current-password">
+      <button type="submit" class="botao botao-primario">Entrar no painel</button>
     </form>
-  </main>
-  <footer class="login-footer">Uso exclusivo do Almoxarifado • Fatec Praia Grande</footer>
-</body>
-</html>
+    <details class="credenciais-demo">
+      <summary>Credenciais de demonstração</summary>
+      <div class="lista-credenciais">
+        {% for email, senha, perfil in usuarios_teste %}
+          <div class="credencial">
+            <strong>{{ perfil }}</strong>
+            <span>{{ email }}</span>
+            <small>Senha: {{ senha }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+</section>
+{% endblock %}

@@ -1,28 +1,50 @@
 {% extends "labs/base.html" %}
-{% block title %}Cadastro de Salas{% endblock %}
+{% block title %}Cadastro de salas{% endblock %}
 {% block content %}
-<div class="page">
-  <header class="page-header">
-    <div><h1>Cadastro de Salas</h1><p>Gerencie os laboratórios disponíveis no prédio da Fatec PG</p></div>
-    <a class="button primary" href="{% url 'criar_sala' %}">Nova sala</a>
+<section class="pagina">
+  <header class="cabecalho-pagina">
+    <div><span class="sobretitulo">Cadastros</span><h1>Salas</h1><p>Gerencie os laboratórios da Fatec Praia Grande.</p></div>
+    {% if pode_movimentar %}
+      <a class="botao botao-primario" href="{% url 'criar_sala' %}">Nova sala</a>
+    {% endif %}
   </header>
-  <section class="table-card">
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Código</th><th>Tipo</th><th>Capacidade</th><th>Status</th><th>Ações</th></tr></thead>
+  <section class="cartao-listagem">
+    <div class="tabela-responsiva">
+      <table class="tabela-registros">
+        <thead><tr><th>Código</th><th>Tipo</th><th>Capacidade</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody>
           {% for sala in salas %}
             <tr>
-              <td class="code">{{ sala.codigo }}</td><td>{{ sala.get_tipo_display }}</td><td>{{ sala.capacidade }} lugares</td>
-              <td><span class="badge {{ sala.status|lower }}">{{ sala.get_status_display }}</span>{% if not sala.ativo %} <span class="badge inactive">Inativa</span>{% endif %}</td>
-              <td class="actions"><a class="button small secondary" href="{% url 'editar_sala' sala.pk %}">Editar</a>
-                <form method="post" action="{% url 'excluir_sala' sala.pk %}" onsubmit="return confirm('Excluir ou inativar esta sala?')">{% csrf_token %}<button class="button small danger-light" type="submit">Excluir</button></form>
+              <td data-label="Código"><span class="codigo-registro">{{ sala.codigo }}</span></td>
+              <td data-label="Tipo">{{ sala.get_tipo_display }}</td>
+              <td data-label="Capacidade">{{ sala.capacidade }} lugares</td>
+              <td data-label="Situação">
+                <div class="selos-registro">
+                  <span class="selo selo-{{ sala.status|lower }}">{{ sala.get_status_display }}</span>
+                  {% if sala.ativo %}<span class="selo selo-ativo">Ativa</span>{% else %}<span class="selo selo-inativo">Inativa</span>{% endif %}
+                </div>
+              </td>
+              <td data-label="Ações" class="acoes-registro">
+                <div class="acoes-registro-conteudo">
+                  {% if pode_movimentar %}
+                    <a class="botao botao-secundario botao-compacto" href="{% url 'editar_sala' sala.pk %}">Editar</a>
+                  {% endif %}
+                  {% if pode_administrar %}
+                    <form method="post" action="{% url 'excluir_sala' sala.pk %}" onsubmit="return confirm('{% if sala.usos.exists %}Confirma a inativação desta sala?{% else %}Confirma a exclusão permanente desta sala?{% endif %}')">
+                      {% csrf_token %}
+                      <button class="botao botao-destrutivo botao-compacto" type="submit">{% if sala.usos.exists %}Inativar{% else %}Excluir{% endif %}</button>
+                    </form>
+                  {% endif %}
+                  {% if not pode_movimentar %}<span class="texto-secundario">Somente leitura</span>{% endif %}
+                </div>
               </td>
             </tr>
-          {% empty %}<tr><td colspan="5">Nenhuma sala cadastrada.</td></tr>{% endfor %}
+          {% empty %}
+            <tr><td class="celula-vazia" colspan="5">Nenhuma sala cadastrada.</td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
-</div>
+</section>
 {% endblock %}
