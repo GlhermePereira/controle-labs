@@ -1,0 +1,10 @@
+{% extends "labs/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="page">
+  <header class="page-header"><h1>{{ titulo }}</h1></header>
+  <section class="form-card">
+    <form method="post">{% csrf_token %}{{ formulario.as_p }}<div class="modal-actions"><a class="button secondary" href="{% url 'listar_salas' %}">Cancelar</a><button class="button primary" type="submit">Salvar sala</button></div></form>
+  </section>
+</div>
+{% endblock %}

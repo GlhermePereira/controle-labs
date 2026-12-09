@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrada — Almoxarifado</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-page">
+  <header class="login-header">
+    <strong>Fatec Praia Grande • Centro Paula Souza</strong>
+    <small>Sistema de Controle de Salas</small>
+  </header>
+  <main class="login-main">
+    <form class="login-card" method="post">
+      {% csrf_token %}
+      <div class="login-title">
+        <h1>Acesso ao Almoxarifado</h1>
+        <p>Painel 24h de controle de laboratórios</p>
+      </div>
+      {% if messages %}
+        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+      {% endif %}
+      <label>E-mail institucional
+        <input type="email" name="email" required placeholder="operador@fatec.sp.gov.br" autocomplete="username">
+      </label>
+      <label>Senha
+        <input type="password" name="senha" required placeholder="Digite sua senha" autocomplete="current-password">
+      </label>
+      <button type="submit" class="button primary">Entrar no painel</button>
+    </form>
+  </main>
+  <footer class="login-footer">Uso exclusivo do Almoxarifado • Fatec Praia Grande</footer>
+</body>
+</html>

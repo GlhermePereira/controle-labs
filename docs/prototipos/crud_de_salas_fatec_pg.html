@@ -1,0 +1,294 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD de Salas — Fatec Praia Grande</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B20000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#7E0000',
+        'on-primary-container': '#FFDAD6',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFFFFF',
+        'on-secondary-container': '#111111',
+        'tertiary': '#111111',
+        'on-tertiary': '#FFFFFF',
+        'accent': '#B20000',
+        'accent-hover': '#7E0000',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B20000',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#7E0000',
+        'background': '#F8F8F8',
+        'on-background': '#181C1C',
+        'surface': '#F8F8F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F2F2F2',
+        'surface-container': '#E6E6E6',
+        'surface-container-high': '#DADADA',
+        'on-surface': '#181C1C',
+        'on-surface-variant': '#666666',
+        'outline': '#666666',
+        'outline-variant': '#DADADA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Roboto Slab"', 'sans-serif'],
+        'headline': ['"Roboto Slab"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&amp;family=Roboto+Slab:wght@700&amp;family=Spline+Sans+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation (Branco, Preto e Vermelho Fatec) -->
+    <aside class="w-full lg:w-64 shrink-0 bg-secondary-container text-on-secondary-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between p-gutter-lg gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+          <div class="w-10 h-10 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">key</span>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="block font-headline text-title-md text-on-secondary-container">Fatec Praia Grande</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-primary">Almoxarifado 24h</span>
+          </div>
+        </div>
+
+        <nav aria-label="Menu principal" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-secondary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Painel ao Vivo</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]">meeting_room</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Salas</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-secondary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]">school</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Professores</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="hidden lg:flex items-center justify-between gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <div class="min-w-0">
+          <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-secondary-container truncate">Maria Oliveira</span>
+          <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant truncate">almoxarifado@fatec.sp.gov.br</span>
+        </div>
+        <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sair do sistema" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px]">logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-lg lg:p-gutter-xl">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Cadastro de Salas</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Gerencie os laboratórios disponíveis no prédio da Fatec PG</p>
+          </div>
+          <button onclick="abrirModalSala()" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Nova Sala</span>
+          </button>
+        </header>
+
+        <!-- Tabela CRUD -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-secondary text-on-secondary">
+                  <th class="px-4 py-3 font-label text-label-lg">Código</th>
+                  <th class="px-4 py-3 font-label text-label-lg">Tipo</th>
+                  <th class="px-4 py-3 font-label text-label-lg">Capacidade</th>
+                  <th class="px-4 py-3 font-label text-label-lg">Status</th>
+                  <th class="px-4 py-3 font-label text-label-lg text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="salas-tbody" class="divide-y divide-outline-variant">
+                <tr class="hover:bg-surface-container-low">
+                  <td class="px-4 py-3 font-mono text-mono-md text-on-surface">lab09</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface">Informática</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">40 lugares</td>
+                  <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-sm">Em Uso</span></td>
+                  <td class="px-4 py-3 text-right space-x-2">
+                    <button type="button" onclick="abrirModalSala(&#39;lab09&#39;,&#39;Informática&#39;,40)" class="px-3 py-1.5 rounded border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">Editar</button>
+                    <button type="button" onclick="removerLinha(this)" class="px-3 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Excluir</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface-container-low">
+                  <td class="px-4 py-3 font-mono text-mono-md text-on-surface">lab04</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface">Informática</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">35 lugares</td>
+                  <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Disponível</span></td>
+                  <td class="px-4 py-3 text-right space-x-2">
+                    <button type="button" onclick="abrirModalSala(&#39;lab04&#39;,&#39;Informática&#39;,35)" class="px-3 py-1.5 rounded border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">Editar</button>
+                    <button type="button" onclick="removerLinha(this)" class="px-3 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Excluir</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface-container-low">
+                  <td class="px-4 py-3 font-mono text-mono-md text-on-surface">lab12</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface">Redes</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">25 lugares</td>
+                  <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-sm">Em Uso</span></td>
+                  <td class="px-4 py-3 text-right space-x-2">
+                    <button type="button" onclick="abrirModalSala(&#39;lab12&#39;,&#39;Redes&#39;,25)" class="px-3 py-1.5 rounded border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">Editar</button>
+                    <button type="button" onclick="removerLinha(this)" class="px-3 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Excluir</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-surface-container-low">
+                  <td class="px-4 py-3 font-mono text-mono-md text-on-surface">lab02</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface">Hardware</td>
+                  <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">20 lugares</td>
+                  <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Em Manutenção</span></td>
+                  <td class="px-4 py-3 text-right space-x-2">
+                    <button type="button" onclick="abrirModalSala(&#39;lab02&#39;,&#39;Hardware&#39;,20)" class="px-3 py-1.5 rounded border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">Editar</button>
+                    <button type="button" onclick="removerLinha(this)" class="px-3 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Excluir</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Criar / Editar Sala -->
+  <div id="sala-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-md">
+    <form onsubmit="salvarSala(event)" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg w-full max-w-md shadow-lg flex flex-col gap-gutter-md">
+      <header class="flex items-center justify-between">
+        <h2 id="sala-modal-title" class="font-headline text-headline-md text-on-surface">Nova Sala</h2>
+        <button type="button" onclick="fecharModalSala()" aria-label="Fechar" class="w-8 h-8 rounded bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </header>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-lg text-on-surface">Código da Sala</span>
+        <input id="sala-codigo" type="text" required placeholder="Ex: lab10" class="w-full rounded border border-outline-variant px-3 py-2 text-body-md">
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-lg text-on-surface">Tipo</span>
+        <select id="sala-tipo" class="w-full rounded border border-outline-variant px-3 py-2 text-body-md">
+          <option>Informática</option>
+          <option>Redes</option>
+          <option>Hardware</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-lg text-on-surface">Capacidade</span>
+        <input id="sala-cap" type="number" min="1" required value="30" class="w-full rounded border border-outline-variant px-3 py-2 text-body-md">
+      </label>
+      <footer class="flex justify-end gap-gutter-sm pt-gutter-sm">
+        <button type="button" onclick="fecharModalSala()" class="px-4 py-2 rounded border border-outline-variant font-label text-label-lg">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg">Salvar Sala</button>
+      </footer>
+    </form>
+  </div>
+
+  <script>
+    function abrirModalSala(codigo = '', tipo = 'Informática', cap = 30) {
+      document.getElementById('sala-modal-title').textContent = codigo ? 'Editar Sala — ' + codigo : 'Nova Sala';
+      document.getElementById('sala-codigo').value = codigo;
+      document.getElementById('sala-tipo').value = tipo;
+      document.getElementById('sala-cap').value = cap;
+      document.getElementById('sala-modal').classList.remove('hidden');
+    }
+    function fecharModalSala() {
+      document.getElementById('sala-modal').classList.add('hidden');
+    }
+    function salvarSala(e) {
+      e.preventDefault();
+      const codigo = document.getElementById('sala-codigo').value.trim();
+      const tipo = document.getElementById('sala-tipo').value;
+      const cap = document.getElementById('sala-cap').value;
+      const tbody = document.getElementById('salas-tbody');
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-surface-container-low';
+      tr.innerHTML = `<td class="px-4 py-3 font-mono text-mono-md text-on-surface">${codigo}</td>
+        <td class="px-4 py-3 font-body text-body-md text-on-surface">${tipo}</td>
+        <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">${cap} lugares</td>
+        <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Disponível</span></td>
+        <td class="px-4 py-3 text-right space-x-2">
+          <button type="button" onclick="abrirModalSala('${codigo}','${tipo}',${cap})" class="px-3 py-1.5 rounded border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">Editar</button>
+          <button type="button" onclick="removerLinha(this)" class="px-3 py-1.5 rounded bg-error-container text-on-error-container font-label text-label-sm">Excluir</button>
+        </td>`;
+      tbody.appendChild(tr);
+      fecharModalSala();
+    }
+    function removerLinha(btn) {
+      btn.closest('tr').remove();
+    }
+  </script>
+
+
+</body></html>

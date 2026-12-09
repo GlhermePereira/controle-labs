@@ -1,0 +1,456 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel 24h do Almoxarifado — Controle Labs</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#B20000',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#7E0000',
+        'on-primary-container': '#FFDAD6',
+        'secondary': '#111111',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFFFFF',
+        'on-secondary-container': '#111111',
+        'tertiary': '#111111',
+        'on-tertiary': '#FFFFFF',
+        'accent': '#B20000',
+        'accent-hover': '#7E0000',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#B20000',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#7E0000',
+        'background': '#F8F8F8',
+        'on-background': '#181C1C',
+        'surface': '#F8F8F8',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F2F2F2',
+        'surface-container': '#E6E6E6',
+        'surface-container-high': '#DADADA',
+        'on-surface': '#181C1C',
+        'on-surface-variant': '#666666',
+        'outline': '#666666',
+        'outline-variant': '#DADADA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Roboto Slab"', 'sans-serif'],
+        'headline': ['"Roboto Slab"', 'sans-serif'],
+        'title': ['"Roboto"', 'sans-serif'],
+        'body': ['"Roboto"', 'sans-serif'],
+        'label': ['"Roboto"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&amp;family=Roboto+Slab:wght@700&amp;family=Spline+Sans+Mono:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Sidebar Navigation (Branco, Preto e Vermelho Fatec) -->
+    <aside class="w-full lg:w-64 shrink-0 bg-secondary-container text-on-secondary-container border-b lg:border-b-0 lg:border-r border-outline-variant flex flex-col justify-between p-gutter-lg gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand -->
+        <div class="flex items-center gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+          <div class="w-10 h-10 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">key</span>
+          </div>
+          <div>
+            <span data-design-text-token="title-md" class="block font-headline text-title-md text-on-secondary-container">Fatec Praia Grande</span>
+            <span data-design-text-token="label-sm" class="block font-label text-label-sm text-primary">Almoxarifado 24h</span>
+          </div>
+        </div>
+
+        <!-- Nav Links -->
+        <nav aria-label="Menu principal" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-[20px]">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Painel ao Vivo</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-secondary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]">meeting_room</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Salas</span>
+          </a>
+          <a href="#" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-secondary-container hover:bg-surface-container-low transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]">school</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Professores</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Operator Info -->
+      <div class="hidden lg:flex items-center justify-between gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <div class="min-w-0">
+          <span data-design-text-token="label-lg" class="block font-label text-label-lg text-on-secondary-container truncate">Maria Oliveira</span>
+          <span data-design-text-token="label-sm" class="block font-label text-label-sm text-on-surface-variant truncate">almoxarifado@fatec.sp.gov.br</span>
+        </div>
+        <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sair do sistema" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-low text-on-surface hover:bg-surface-container transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px]">logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-lg lg:p-gutter-xl">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Page Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Painel de Salas ao Vivo</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Controle de chaves e professores em tempo real • Turno Noite</p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <div class="px-3 py-2 rounded bg-surface-container-lowest border border-outline-variant flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-primary text-[18px]">schedule</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">19:14</span>
+            </div>
+            <button id="btn-novo-uso" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">key</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Entregar Chave</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Summary Strip -->
+        <section aria-label="Resumo de ocupação" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between">
+            <header class="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Salas Disponíveis</h2>
+              <span class="material-symbols-outlined text-success text-[22px]">check_circle</span>
+            </header>
+            <p id="count-disponivel" data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">2</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between">
+            <header class="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Salas em Uso</h2>
+              <span class="material-symbols-outlined text-primary text-[22px]">meeting_room</span>
+            </header>
+            <p id="count-uso" data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">3</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between">
+            <header class="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
+              <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Em Manutenção</h2>
+              <span class="material-symbols-outlined text-warning text-[22px]">build</span>
+            </header>
+            <p id="count-manutencao" data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface tabular-nums">1</p>
+          </article>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section aria-label="Busca e filtros" class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md bg-surface-container-low p-gutter-md rounded-md">
+          <div class="w-full md:max-w-sm">
+            <label data-component-id="input-field-search" data-component-type="input-field" data-component-variant="search" class="relative flex items-center w-full">
+              <span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+              <input id="search-input" type="search" aria-label="Buscar sala ou professor" placeholder="Buscar por sala (lab09) ou professor..." class="w-full pl-10 pr-4 py-2 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar por estado">
+            <button type="button" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full bg-primary text-on-primary text-label-lg font-label transition-colors duration-state-change">Todas (6)</button>
+            <button type="button" data-filter="DISPONIVEL" class="filter-btn px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-label-lg font-label transition-colors duration-state-change">Disponíveis</button>
+            <button type="button" data-filter="EM_USO" class="filter-btn px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-label-lg font-label transition-colors duration-state-change">Em Uso</button>
+            <button type="button" data-filter="MANUTENCAO" class="filter-btn px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-label-lg font-label transition-colors duration-state-change">Manutenção</button>
+          </div>
+        </section>
+
+        <!-- 2-Column Lab Grid -->
+        <section aria-label="Lista de laboratórios" id="labs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Card 1: Em Uso -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="EM_USO" data-search="lab09 carlos silva informatica" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab09</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Informática • 40 lugares</p>
+              </div>
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-primary text-on-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Em Uso</span>
+              </span>
+            </header>
+            <div class="bg-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-[18px]">person</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Prof. Carlos Silva</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Entrada registrada às 19:00</span>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="abrirModalSaida(&#39;lab09&#39;, &#39;Prof. Carlos Silva&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-error text-on-error hover:opacity-90 transition-opacity duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Encerrar Uso</span>
+              </button>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Chave entregue</span>
+            </footer>
+          </article>
+
+          <!-- Card 2: Disponível -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="DISPONIVEL" data-search="lab04 informatica" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab04</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Informática • 35 lugares</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-success-container text-on-success-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Disponível</span>
+              </span>
+            </header>
+            <div class="bg-surface-container-low rounded p-gutter-md">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Chave disponível no balcão do Almoxarifado.</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="abrirModalEntrada(&#39;lab04&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar Uso</span>
+              </button>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Colocar lab04 em manutenção" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]">build</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 3: Em Uso -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="EM_USO" data-search="lab12 ana paula redes" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab12</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Redes • 25 lugares</p>
+              </div>
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-primary text-on-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Em Uso</span>
+              </span>
+            </header>
+            <div class="bg-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-[18px]">person</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Profa. Ana Paula</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Entrada registrada às 18:45</span>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="abrirModalSaida(&#39;lab12&#39;, &#39;Profa. Ana Paula&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-error text-on-error hover:opacity-90 transition-opacity duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Encerrar Uso</span>
+              </button>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Chave entregue</span>
+            </footer>
+          </article>
+
+          <!-- Card 4: Em Manutenção -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="MANUTENCAO" data-search="lab02 hardware manutencao" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab02</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Hardware • 20 lugares</p>
+              </div>
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-warning-container text-on-warning-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Em Manutenção</span>
+              </span>
+            </header>
+            <div class="bg-warning-container rounded p-gutter-md">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-warning-container">Troca de switch de rede em andamento (TI).</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Liberar Sala</span>
+              </button>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Uso bloqueado</span>
+            </footer>
+          </article>
+
+          <!-- Card 5: Em Uso -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="EM_USO" data-search="lab07 roberto mendes informatica" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab07</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Informática • 40 lugares</p>
+              </div>
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-primary text-on-primary shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Em Uso</span>
+              </span>
+            </header>
+            <div class="bg-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-primary text-[18px]">person</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Prof. Roberto Mendes</span>
+              </div>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Entrada registrada às 19:05</span>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="abrirModalSaida(&#39;lab07&#39;, &#39;Prof. Roberto Mendes&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-error text-on-error hover:opacity-90 transition-opacity duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Encerrar Uso</span>
+              </button>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Chave entregue</span>
+            </footer>
+          </article>
+
+          <!-- Card 6: Disponível -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-status="DISPONIVEL" data-search="lab15 informatica" class="lab-card bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg shadow-sm h-full flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div>
+                <h3 data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface">lab15</h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Informática • 30 lugares</p>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center px-3 py-1 rounded-full bg-success-container text-on-success-container shrink-0">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Disponível</span>
+              </span>
+            </header>
+            <div class="bg-surface-container-low rounded p-gutter-md">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Chave disponível no balcão do Almoxarifado.</p>
+            </div>
+            <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="abrirModalEntrada(&#39;lab15&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-container transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar Uso</span>
+              </button>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Colocar lab15 em manutenção" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]">build</span>
+              </button>
+            </footer>
+          </article>
+
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Rápido de Entrada / Saída -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-md">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg w-full max-w-md shadow-lg flex flex-col gap-gutter-md">
+      <header class="flex items-center justify-between">
+        <h2 id="modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Iniciar Uso de Sala</h2>
+        <button type="button" onclick="fecharModal()" aria-label="Fechar janela" class="w-8 h-8 rounded bg-surface-container-low text-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </header>
+      <p id="modal-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"></p>
+      <div id="modal-select-wrap" class="flex flex-col gap-1.5">
+        <label for="modal-prof" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Professor</label>
+        <select id="modal-prof" class="w-full rounded border border-outline-variant bg-surface-container-lowest text-body-md text-on-surface px-3 py-2">
+          <option>Prof. Marcos Almeida (MAT-204)</option>
+          <option>Profa. Juliana Costa (MAT-311)</option>
+          <option>Prof. Eduardo Lima (MAT-118)</option>
+        </select>
+      </div>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
+        <button type="button" onclick="fecharModal()" class="px-4 py-2 rounded border border-outline-variant text-label-lg font-label text-on-surface">Cancelar</button>
+        <button id="modal-confirm" type="button" onclick="fecharModal()" class="px-4 py-2 rounded bg-primary text-on-primary text-label-lg font-label">Confirmar</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const labCards = document.querySelectorAll('.lab-card');
+    const searchInput = document.getElementById('search-input');
+    let currentFilter = 'ALL';
+
+    function applyFilters() {
+      const term = (searchInput.value || '').trim().toLowerCase();
+      labCards.forEach((card) => {
+        const status = card.dataset.status;
+        const text = card.dataset.search || '';
+        const matchesStatus = currentFilter === 'ALL' || status === currentFilter;
+        const matchesText = !term || text.includes(term);
+        card.classList.toggle('hidden', !(matchesStatus && matchesText));
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        filterButtons.forEach((b) => {
+          b.classList.remove('bg-primary', 'text-on-primary');
+          b.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        });
+        btn.classList.add('bg-primary', 'text-on-primary');
+        btn.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border', 'border-outline-variant');
+        applyFilters();
+      });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    function abrirModalEntrada(sala) {
+      document.getElementById('modal-title').textContent = 'Entregar Chave — ' + sala;
+      document.getElementById('modal-desc').textContent = 'Selecione o professor que está retirando a chave agora.';
+      document.getElementById('modal-select-wrap').classList.remove('hidden');
+      document.getElementById('modal-confirm').textContent = 'Confirmar Entrada';
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function abrirModalSaida(sala, prof) {
+      document.getElementById('modal-title').textContent = 'Encerrar Uso — ' + sala;
+      document.getElementById('modal-desc').textContent = 'Confirmar devolução da chave por ' + prof + ' e liberar a sala?';
+      document.getElementById('modal-select-wrap').classList.add('hidden');
+      document.getElementById('modal-confirm').textContent = 'Confirmar Saída';
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function fecharModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    document.getElementById('btn-novo-uso').addEventListener('click', () => abrirModalEntrada('lab04'));
+  </script>
+
+
+</body></html>

@@ -1,0 +1,26 @@
+{% extends "labs/base.html" %}
+{% block title %}Cadastro de Professores{% endblock %}
+{% block content %}
+<div class="page">
+  <header class="page-header">
+    <div><h1>Cadastro de Professores</h1><p>Somente o Almoxarifado cadastra, edita ou inativa professores</p></div>
+    <a class="button primary" href="{% url 'criar_professor' %}">Novo professor</a>
+  </header>
+  <section class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Matrícula</th><th>Nome</th><th>E-mail</th><th>Curso / Área</th><th>Ações</th></tr></thead>
+        <tbody>
+          {% for professor in professores %}
+            <tr><td class="code">{{ professor.matricula }}</td><td>{{ professor.nome }}</td><td>{{ professor.email }}</td><td>{{ professor.area }}</td>
+              <td class="actions"><a class="button small secondary" href="{% url 'editar_professor' professor.pk %}">Editar</a>
+                <form method="post" action="{% url 'excluir_professor' professor.pk %}" onsubmit="return confirm('Excluir ou inativar este professor?')">{% csrf_token %}<button class="button small danger-light" type="submit">Excluir</button></form>
+              </td>
+            </tr>
+          {% empty %}<tr><td colspan="5">Nenhum professor cadastrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

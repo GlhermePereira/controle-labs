@@ -1,0 +1,28 @@
+{% extends "labs/base.html" %}
+{% block title %}Cadastro de Salas{% endblock %}
+{% block content %}
+<div class="page">
+  <header class="page-header">
+    <div><h1>Cadastro de Salas</h1><p>Gerencie os laboratórios disponíveis no prédio da Fatec PG</p></div>
+    <a class="button primary" href="{% url 'criar_sala' %}">Nova sala</a>
+  </header>
+  <section class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Código</th><th>Tipo</th><th>Capacidade</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody>
+          {% for sala in salas %}
+            <tr>
+              <td class="code">{{ sala.codigo }}</td><td>{{ sala.get_tipo_display }}</td><td>{{ sala.capacidade }} lugares</td>
+              <td><span class="badge {{ sala.status|lower }}">{{ sala.get_status_display }}</span>{% if not sala.ativo %} <span class="badge inactive">Inativa</span>{% endif %}</td>
+              <td class="actions"><a class="button small secondary" href="{% url 'editar_sala' sala.pk %}">Editar</a>
+                <form method="post" action="{% url 'excluir_sala' sala.pk %}" onsubmit="return confirm('Excluir ou inativar esta sala?')">{% csrf_token %}<button class="button small danger-light" type="submit">Excluir</button></form>
+              </td>
+            </tr>
+          {% empty %}<tr><td colspan="5">Nenhuma sala cadastrada.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
