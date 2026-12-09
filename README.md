@@ -15,17 +15,32 @@ Aplicação web para controlar em tempo real a entrega e devolução de chaves d
 
 ## Executar localmente
 
+Requisitos: Python 3.11 ou superior. O projeto usa SQLite no arquivo `db.sqlite3`; não é necessário instalar ou configurar um serviço de banco de dados.
+
+### Linux
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
 python manage.py migrate
 python manage.py carregar_dados
-python manage.py runserver
+python manage.py collectstatic --noinput
+waitress-serve --listen=127.0.0.1:8000 config.wsgi:application
 ```
 
-A aplicação estará disponível em `http://127.0.0.1:8000/entrar/`.
+### Windows (PowerShell)
+
+```bash
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py carregar_dados
+.\.venv\Scripts\python.exe manage.py collectstatic --noinput
+.\.venv\Scripts\waitress-serve.exe --listen=127.0.0.1:8000 config.wsgi:application
+```
+
+Waitress é um servidor WSGI multiplataforma; WhiteNoise entrega os arquivos estáticos sem exigir Nginx. A aplicação estará disponível em `http://127.0.0.1:8000/entrar/`.
 
 Credenciais iniciais:
 
@@ -44,3 +59,5 @@ pytest -v
 docker build -t controle-labs .
 docker run --rm -p 8000:8000 controle-labs
 ```
+
+A imagem também sobe com Waitress e serve os arquivos estáticos pelo WhiteNoise.
