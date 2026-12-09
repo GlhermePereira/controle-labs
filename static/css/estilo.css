@@ -127,7 +127,7 @@ summary:focus {
   grid-column: 1 / -1;
   grid-row: 2;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espaco-1);
   min-width: 0;
 }
@@ -767,6 +767,24 @@ summary:focus {
   font-weight: 700;
 }
 
+.rotulo-com-atalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espaco-1);
+}
+
+.link-discreto {
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.link-discreto:hover {
+  text-decoration: underline;
+}
+
 .campo-formulario input,
 .campo-formulario select,
 .campo-formulario textarea,
@@ -781,6 +799,13 @@ summary:focus {
   color: var(--cor-texto);
   background: var(--cor-superficie);
   font: inherit;
+}
+
+.campo-formulario input[type="checkbox"] {
+  width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--cor-principal);
 }
 
 .campo-formulario input:focus,

@@ -1,9 +1,19 @@
 from django import forms
+from django.db.models import Q
 
-from .models import Professor, Sala
+from .models import Professor, Sala, TipoSala
 
 
 class SalaForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        tipos_ativos = TipoSala.objects.filter(ativo=True)
+        if self.instance.pk and self.instance.tipo_id:
+            tipos_ativos = TipoSala.objects.filter(
+                Q(ativo=True) | Q(pk=self.instance.tipo_id)
+            )
+        self.fields["tipo"].queryset = tipos_ativos.order_by("nome")
+
     class Meta:
         model = Sala
         fields = ["codigo", "tipo", "capacidade"]
@@ -32,6 +42,35 @@ class SalaForm(forms.ModelForm):
         if Sala.objects.filter(codigo__iexact=codigo).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Já existe uma sala com este código.")
         return codigo
+
+
+class TipoSalaForm(forms.ModelForm):
+    class Meta:
+        model = TipoSala
+        fields = ["nome", "ativo"]
+        labels = {
+            "nome": "Nome do tipo",
+            "ativo": "Tipo ativo",
+        }
+        error_messages = {
+            "nome": {
+                "required": "Informe o nome do tipo de sala.",
+                "unique": "Já existe um tipo de sala com este nome.",
+            },
+        }
+        widgets = {
+            "ativo": forms.CheckboxInput(),
+        }
+
+    def clean_nome(self) -> str:
+        nome = " ".join(self.cleaned_data["nome"].split())
+        if (
+            TipoSala.objects.filter(nome__iexact=nome)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise forms.ValidationError("Já existe um tipo de sala com este nome.")
+        return nome
 
 
 class ProfessorForm(forms.ModelForm):

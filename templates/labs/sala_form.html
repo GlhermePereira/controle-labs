@@ -13,7 +13,14 @@
       {% endif %}
       {% for campo in formulario %}
         <div class="campo-formulario{% if campo.errors %} campo-invalido{% endif %}">
-          {{ campo.label_tag }}
+          {% if campo.name == "tipo" %}
+            <div class="rotulo-com-atalho">
+              {{ campo.label_tag }}
+              <a class="link-discreto" href="{% url 'listar_tipos_sala' %}">+ Gerenciar tipos</a>
+            </div>
+          {% else %}
+            {{ campo.label_tag }}
+          {% endif %}
           {{ campo }}
           {% for erro in campo.errors %}<span class="erro-campo">{{ erro }}</span>{% endfor %}
         </div>

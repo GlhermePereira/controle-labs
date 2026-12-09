@@ -2,7 +2,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 
-from apps.labs.models import OperadorAlmoxarifado, Professor, Sala, UsoSala
+from apps.labs.models import OperadorAlmoxarifado, Professor, Sala, TipoSala, UsoSala
 from apps.labs.permissoes import (
     GRUPO_ADMINISTRADOR,
     GRUPO_CONSULTA,
@@ -23,6 +23,7 @@ class Command(BaseCommand):
         permissoes_administrador = Permission.objects.filter(
             codename__in=[
                 "add_sala", "change_sala", "delete_sala", "view_sala",
+                "add_tiposala", "change_tiposala", "delete_tiposala", "view_tiposala",
                 "add_professor", "change_professor", "delete_professor", "view_professor",
                 "add_usosala", "change_usosala", "delete_usosala", "view_usosala",
             ]
@@ -53,20 +54,28 @@ class Command(BaseCommand):
             usuario.save(update_fields=["password"])
             usuario.groups.set([grupo])
 
+        tipos_por_nome = {}
+        for nome in ("Informática", "Redes", "Hardware", "Robótica", "Auditório"):
+            tipo, _ = TipoSala.objects.update_or_create(
+                nome=nome,
+                defaults={"ativo": True},
+            )
+            tipos_por_nome[nome] = tipo
+
         salas = [
-            ("LAB-01", Sala.Tipo.INFORMATICA, 40, Sala.Situacao.DISPONIVEL),
-            ("LAB-02", Sala.Tipo.REDES, 30, Sala.Situacao.DISPONIVEL),
-            ("LAB-03", Sala.Tipo.HARDWARE, 20, Sala.Situacao.MANUTENCAO),
-            ("LAB-04", Sala.Tipo.INFORMATICA, 35, Sala.Situacao.DISPONIVEL),
-            ("LAB-05", Sala.Tipo.REDES, 24, Sala.Situacao.EM_USO),
-            ("LAB-06", Sala.Tipo.INFORMATICA, 28, Sala.Situacao.DISPONIVEL),
+            ("LAB-01", "Informática", 40, Sala.Situacao.DISPONIVEL),
+            ("LAB-02", "Redes", 30, Sala.Situacao.DISPONIVEL),
+            ("LAB-03", "Hardware", 20, Sala.Situacao.MANUTENCAO),
+            ("LAB-04", "Informática", 35, Sala.Situacao.DISPONIVEL),
+            ("LAB-05", "Redes", 24, Sala.Situacao.EM_USO),
+            ("LAB-06", "Informática", 28, Sala.Situacao.DISPONIVEL),
         ]
         salas_por_codigo = {}
-        for codigo, tipo, capacidade, status in salas:
+        for codigo, nome_tipo, capacidade, status in salas:
             sala, _ = Sala.objects.update_or_create(
                 codigo=codigo,
                 defaults={
-                    "tipo": tipo,
+                    "tipo": tipos_por_nome[nome_tipo],
                     "capacidade": capacidade,
                     "status": status,
                     "ativo": True,

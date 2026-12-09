@@ -30,9 +30,9 @@
   <section class="grade-salas" aria-label="Salas cadastradas">
     {% for item in salas_com_uso %}
       {% with sala=item.sala uso=item.uso %}
-      <article class="cartao-sala" data-situacao="{{ sala.status }}" data-busca="{{ sala.codigo }} {{ sala.get_tipo_display }}{% if uso %} {{ uso.professor.nome }}{% endif %}">
+      <article class="cartao-sala" data-situacao="{{ sala.status }}" data-busca="{{ sala.codigo }} {{ sala.tipo.nome }}{% if uso %} {{ uso.professor.nome }}{% endif %}">
         <header>
-          <div><h2>{{ sala.codigo }}</h2><p>{{ sala.get_tipo_display }} <span>•</span> {{ sala.capacidade }} lugares</p></div>
+          <div><h2>{{ sala.codigo }}</h2><p>{{ sala.tipo.nome }} <span>•</span> {{ sala.capacidade }} lugares</p></div>
           <span class="selo selo-{{ sala.status|lower }}">{{ sala.get_status_display }}</span>
         </header>
         <div class="informacoes-sala">

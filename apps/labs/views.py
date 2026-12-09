@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.core.erros import ErroRegraNegocio
-from .forms import ProfessorForm, SalaForm
-from .models import Professor, Sala, UsoSala
+from .forms import ProfessorForm, SalaForm, TipoSalaForm
+from .models import Professor, Sala, TipoSala, UsoSala
 from .permissoes import nome_perfil, pode_administrar, pode_movimentar
 from .servicos import ServicoUso
 
@@ -40,7 +42,7 @@ def entrar(requisicao):
 
 @login_required
 def painel(requisicao):
-    salas = Sala.objects.filter(ativo=True)
+    salas = Sala.objects.filter(ativo=True).select_related("tipo")
     usos = UsoSala.objects.filter(
         status_uso=UsoSala.Situacao.EM_ANDAMENTO
     ).select_related("sala", "professor")
@@ -132,7 +134,7 @@ def alternar_manutencao(requisicao, id_sala):
 
 @login_required
 def listar_salas(requisicao):
-    salas = Sala.objects.all()
+    salas = Sala.objects.select_related("tipo").all()
     return render(requisicao, "labs/salas.html", {
         "salas": salas,
         "perfil": nome_perfil(requisicao.user),
@@ -177,7 +179,7 @@ def editar_sala(requisicao, id_sala):
     sala = get_object_or_404(Sala, pk=id_sala)
     valores_anteriores = {
         "codigo": sala.codigo,
-        "tipo": sala.get_tipo_display(),
+        "tipo": sala.tipo.nome,
         "capacidade": sala.capacidade,
     }
     formulario = SalaForm(requisicao.POST or None, instance=sala)
@@ -188,9 +190,9 @@ def editar_sala(requisicao, id_sala):
             alteracoes.append(
                 f"Código alterado de {valores_anteriores['codigo']} para {sala.codigo}."
             )
-        if valores_anteriores["tipo"] != sala.get_tipo_display():
+        if valores_anteriores["tipo"] != sala.tipo.nome:
             alteracoes.append(
-                f"Tipo alterado de {valores_anteriores['tipo']} para {sala.get_tipo_display()}."
+                f"Tipo alterado de {valores_anteriores['tipo']} para {sala.tipo.nome}."
             )
         if valores_anteriores["capacidade"] != sala.capacidade:
             alteracoes.append(
@@ -234,6 +236,116 @@ def excluir_sala(requisicao, id_sala):
         sala.delete()
         messages.success(requisicao, f"Sala {codigo} excluída permanentemente.")
     return redirect("listar_salas")
+
+
+@login_required
+def listar_tipos_sala(requisicao):
+    tipos = TipoSala.objects.annotate(quantidade_salas=Count("salas"))
+    return render(requisicao, "labs/tipos_sala.html", {
+        "tipos": tipos,
+        "perfil": nome_perfil(requisicao.user),
+        "pode_movimentar": pode_movimentar(requisicao.user),
+        "pode_administrar": pode_administrar(requisicao.user),
+    })
+
+
+@login_required
+def criar_tipo_sala(requisicao):
+    if not pode_movimentar(requisicao.user):
+        return _bloquear_sem_permissao(
+            requisicao,
+            "listar_tipos_sala",
+            "Você não possui permissão para cadastrar tipos de sala.",
+        )
+    formulario = TipoSalaForm(requisicao.POST or None)
+    if requisicao.method == "POST" and formulario.is_valid():
+        tipo = formulario.save()
+        messages.success(requisicao, f"Tipo de sala {tipo.nome} cadastrado com sucesso.")
+        return redirect("listar_tipos_sala")
+    if requisicao.method == "POST":
+        messages.error(
+            requisicao,
+            "Não foi possível cadastrar o tipo de sala. Corrija os campos destacados.",
+        )
+    return render(requisicao, "labs/tipo_sala_form.html", {
+        "formulario": formulario,
+        "titulo": "Novo tipo de sala",
+    })
+
+
+@login_required
+def editar_tipo_sala(requisicao, id_tipo):
+    if not pode_movimentar(requisicao.user):
+        return _bloquear_sem_permissao(
+            requisicao,
+            "listar_tipos_sala",
+            "Você não possui permissão para editar tipos de sala.",
+        )
+    tipo = get_object_or_404(TipoSala, pk=id_tipo)
+    nome_anterior = tipo.nome
+    ativo_anterior = tipo.ativo
+    formulario = TipoSalaForm(requisicao.POST or None, instance=tipo)
+    if requisicao.method == "POST" and formulario.is_valid():
+        formulario.save()
+        alteracoes = []
+        if nome_anterior != tipo.nome:
+            alteracoes.append(f"Nome alterado de {nome_anterior} para {tipo.nome}.")
+        if ativo_anterior != tipo.ativo:
+            situacao = "ativado" if tipo.ativo else "inativado"
+            alteracoes.append(f"Tipo de sala {tipo.nome} {situacao}.")
+        mensagem = f"Tipo de sala {tipo.nome} atualizado com sucesso."
+        if alteracoes:
+            mensagem = f"{mensagem} {' '.join(alteracoes)}"
+        else:
+            mensagem = f"Tipo de sala {tipo.nome}: nenhuma alteração foi necessária."
+        messages.success(requisicao, mensagem)
+        return redirect("listar_tipos_sala")
+    if requisicao.method == "POST":
+        messages.error(
+            requisicao,
+            "Não foi possível atualizar o tipo de sala. Corrija os campos destacados.",
+        )
+    return render(requisicao, "labs/tipo_sala_form.html", {
+        "formulario": formulario,
+        "titulo": f"Editar tipo — {tipo.nome}",
+    })
+
+
+@login_required
+@require_POST
+def excluir_tipo_sala(requisicao, id_tipo):
+    if not pode_administrar(requisicao.user):
+        return _bloquear_sem_permissao(
+            requisicao,
+            "listar_tipos_sala",
+            "Somente o perfil Administrador pode excluir ou inativar tipos de sala.",
+        )
+    tipo = get_object_or_404(TipoSala, pk=id_tipo)
+    nome = tipo.nome
+    quantidade_salas = tipo.salas.count()
+    if quantidade_salas:
+        tipo.ativo = False
+        tipo.save(update_fields=["ativo", "atualizado_em"])
+        messages.success(
+            requisicao,
+            f"Tipo de sala {nome} inativado; {quantidade_salas} "
+            f"{'sala vinculada' if quantidade_salas == 1 else 'salas vinculadas'}.",
+        )
+        return redirect("listar_tipos_sala")
+    try:
+        tipo.delete()
+    except ProtectedError:
+        quantidade_salas = tipo.salas.count()
+        tipo.ativo = False
+        tipo.save(update_fields=["ativo", "atualizado_em"])
+        messages.success(
+            requisicao,
+            f"Tipo de sala {nome} inativado; {quantidade_salas} "
+            f"{'sala vinculada' if quantidade_salas == 1 else 'salas vinculadas'}.",
+        )
+    else:
+        messages.success(requisicao, f"Tipo de sala {nome} excluído com sucesso.")
+    return redirect("listar_tipos_sala")
 
 
 @login_required

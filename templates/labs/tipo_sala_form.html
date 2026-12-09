@@ -1,0 +1,28 @@
+{% extends "labs/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="pagina pagina-formulario">
+  <header class="cabecalho-pagina">
+    <div><span class="sobretitulo">Cadastro de tipos de sala</span><h1>{{ titulo }}</h1><p>Informe o nome e a situação do tipo de sala.</p></div>
+  </header>
+  <section class="cartao-formulario">
+    <form class="formulario grade-formulario" method="post">
+      {% csrf_token %}
+      {% if formulario.non_field_errors %}
+        <div class="alerta alerta-erro">{{ formulario.non_field_errors }}</div>
+      {% endif %}
+      {% for campo in formulario %}
+        <div class="campo-formulario{% if campo.errors %} campo-invalido{% endif %}">
+          {{ campo.label_tag }}
+          {{ campo }}
+          {% for erro in campo.errors %}<span class="erro-campo">{{ erro }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="acoes-formulario">
+        <a class="botao botao-secundario" href="{% url 'listar_tipos_sala' %}">Cancelar</a>
+        <button class="botao botao-primario" type="submit">Salvar tipo</button>
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}

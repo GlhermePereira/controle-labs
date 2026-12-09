@@ -16,7 +16,7 @@
           {% for sala in salas %}
             <tr>
               <td data-label="Código"><span class="codigo-registro">{{ sala.codigo }}</span></td>
-              <td data-label="Tipo">{{ sala.get_tipo_display }}</td>
+              <td data-label="Tipo">{{ sala.tipo.nome }}</td>
               <td data-label="Capacidade">{{ sala.capacidade }} lugares</td>
               <td data-label="Situação">
                 <div class="selos-registro">

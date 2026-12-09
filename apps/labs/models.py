@@ -42,19 +42,36 @@ class OperadorAlmoxarifado(AbstractBaseUser, PermissionsMixin, EntidadeBase):
         return self.ativo and self.is_active
 
 
+class TipoSala(EntidadeBase):
+    nome = models.CharField(max_length=80, unique=True)
+
+    class Meta:
+        ordering = ["nome"]
+
+    def save(self, *args, **kwargs):
+        nome_normalizado = " ".join(self.nome.split())
+        if nome_normalizado != self.nome:
+            self.nome = nome_normalizado
+            campos_atualizados = kwargs.get("update_fields")
+            if campos_atualizados is not None:
+                kwargs["update_fields"] = {*campos_atualizados, "nome"}
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return self.nome
+
+    def exibir_resumo(self) -> str:
+        return self.nome
+
+
 class Sala(EntidadeBase):
     class Situacao(models.TextChoices):
         DISPONIVEL = "DISPONIVEL", "Disponível"
         EM_USO = "EM_USO", "Em Uso"
         MANUTENCAO = "MANUTENCAO", "Em Manutenção"
 
-    class Tipo(models.TextChoices):
-        INFORMATICA = "INFORMATICA", "Informática"
-        REDES = "REDES", "Redes"
-        HARDWARE = "HARDWARE", "Hardware"
-
     codigo = models.CharField(max_length=20, unique=True)
-    tipo = models.CharField(max_length=20, choices=Tipo.choices)
+    tipo = models.ForeignKey(TipoSala, on_delete=models.PROTECT, related_name="salas")
     capacidade = models.PositiveIntegerField()
     status = models.CharField(
         max_length=20,

@@ -17,7 +17,8 @@
     {% if request.user.is_authenticated %}
       <nav class="navegacao" aria-label="Navegação principal">
         <a href="{% url 'painel' %}" class="{% if request.resolver_match.url_name == 'painel' %}ativo{% endif %}">Painel</a>
-        <a href="{% url 'listar_salas' %}" class="{% if 'sala' in request.resolver_match.url_name %}ativo{% endif %}">Gerenciar Salas (CRUD)</a>
+        <a href="{% url 'listar_salas' %}" class="{% if request.resolver_match.url_name == 'listar_salas' or request.resolver_match.url_name == 'criar_sala' or request.resolver_match.url_name == 'editar_sala' or request.resolver_match.url_name == 'excluir_sala' or request.resolver_match.url_name == 'alternar_manutencao' %}ativo{% endif %}">Gerenciar Salas (CRUD)</a>
+        <a href="{% url 'listar_tipos_sala' %}" class="{% if 'tipo_sala' in request.resolver_match.url_name %}ativo{% endif %}">Tipos de Sala</a>
         <a href="{% url 'listar_professores' %}" class="{% if 'professor' in request.resolver_match.url_name %}ativo{% endif %}">Professores</a>
       </nav>
       <div class="conta-usuario">

@@ -4,7 +4,7 @@ from django.core.management import call_command
 from django.test import Client
 from rest_framework.test import APIClient
 from apps.core.erros import ErroRegraNegocio
-from apps.labs.models import OperadorAlmoxarifado, Professor, Sala, UsoSala
+from apps.labs.models import OperadorAlmoxarifado, Professor, Sala, TipoSala, UsoSala
 from apps.labs.permissoes import (
     GRUPO_ADMINISTRADOR,
     GRUPO_CONSULTA,
@@ -24,8 +24,16 @@ def operador(db):
 
 
 @pytest.fixture
-def sala(db):
-    return Sala.objects.create(codigo="lab09", tipo=Sala.Tipo.INFORMATICA, capacidade=40)
+def tipos_sala(db):
+    return {
+        nome: TipoSala.objects.create(nome=nome)
+        for nome in ("Informática", "Redes", "Hardware")
+    }
+
+
+@pytest.fixture
+def sala(tipos_sala):
+    return Sala.objects.create(codigo="lab09", tipo=tipos_sala["Informática"], capacidade=40)
 
 
 @pytest.fixture
@@ -56,8 +64,8 @@ def teste_sala_manutencao_bloqueia_uso(operador, sala, professor):
 
 
 @pytest.mark.django_db
-def teste_professor_nao_pode_usar_duas_salas(operador, sala, professor, db):
-    outra = Sala.objects.create(codigo="lab10", tipo=Sala.Tipo.REDES, capacidade=30)
+def teste_professor_nao_pode_usar_duas_salas(operador, sala, professor, tipos_sala):
+    outra = Sala.objects.create(codigo="lab10", tipo=tipos_sala["Redes"], capacidade=30)
     ServicoUso.iniciar(sala, professor, operador)
     with pytest.raises(ErroRegraNegocio):
         ServicoUso.iniciar(outra, professor, operador)
@@ -74,19 +82,21 @@ def teste_entrar_web(operador):
 def teste_telas_de_cadastro_exigem_sessao(operador):
     cliente = Client()
     assert cliente.get("/salas/").status_code == 302
+    assert cliente.get("/tipos-sala/").status_code == 302
     cliente.force_login(operador)
     assert cliente.get("/salas/").status_code == 200
+    assert cliente.get("/tipos-sala/").status_code == 200
     assert cliente.get("/professores/").status_code == 200
 
 
 @pytest.mark.django_db
-def teste_crud_de_sala_pelo_formulario(operador):
+def teste_crud_de_sala_pelo_formulario(operador, tipos_sala):
     cliente = Client()
     cliente.force_login(operador)
 
     resposta = cliente.post(
         "/salas/nova/",
-        {"codigo": "lab99", "tipo": Sala.Tipo.REDES, "capacidade": 24},
+        {"codigo": "lab99", "tipo": tipos_sala["Redes"].pk, "capacidade": 24},
     )
     assert resposta.status_code == 302
     sala = Sala.objects.get(codigo="LAB99")
@@ -96,7 +106,7 @@ def teste_crud_de_sala_pelo_formulario(operador):
 
     resposta = cliente.post(
         f"/salas/{sala.pk}/editar/",
-        {"codigo": "lab99", "tipo": Sala.Tipo.REDES, "capacidade": 30},
+        {"codigo": "lab99", "tipo": tipos_sala["Redes"].pk, "capacidade": 30},
     )
     assert resposta.status_code == 302
     sala.refresh_from_db()
@@ -107,6 +117,98 @@ def teste_crud_de_sala_pelo_formulario(operador):
     resposta = cliente.post(f"/salas/{sala.pk}/excluir/")
     assert resposta.status_code == 302
     assert not Sala.objects.filter(pk=sala.pk).exists()
+
+
+@pytest.mark.django_db
+def teste_crud_de_tipo_sala_pelo_formulario(operador):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(
+        "/tipos-sala/novo/",
+        {"nome": "  Sala   Imersiva  ", "ativo": "on"},
+        follow=True,
+    )
+    assert resposta.status_code == 200
+    tipo = TipoSala.objects.get(nome="Sala Imersiva")
+    assert b"Tipo de sala Sala Imersiva cadastrado com sucesso." in resposta.content
+
+    resposta = cliente.post(
+        "/tipos-sala/novo/",
+        {"nome": "sala imersiva", "ativo": "on"},
+    )
+    assert resposta.status_code == 200
+    assert TipoSala.objects.filter(nome__iexact="Sala Imersiva").count() == 1
+    assert b"J\xc3\xa1 existe um tipo de sala com este nome." in resposta.content
+
+    resposta = cliente.post(
+        f"/tipos-sala/{tipo.pk}/editar/",
+        {"nome": "Laboratório Imersivo", "ativo": "on"},
+        follow=True,
+    )
+    assert resposta.status_code == 200
+    tipo.refresh_from_db()
+    assert tipo.nome == "Laboratório Imersivo"
+    assert b"Tipo de sala Laborat\xc3\xb3rio Imersivo atualizado com sucesso." in resposta.content
+
+    assert cliente.get(f"/tipos-sala/{tipo.pk}/excluir/").status_code == 405
+    resposta = cliente.post(f"/tipos-sala/{tipo.pk}/excluir/", follow=True)
+    assert resposta.status_code == 200
+    assert not TipoSala.objects.filter(pk=tipo.pk).exists()
+    assert b"Tipo de sala Laborat\xc3\xb3rio Imersivo exclu\xc3\xaddo com sucesso." in resposta.content
+
+
+@pytest.mark.django_db
+def teste_tipo_sala_vinculado_e_inativado_na_exclusao(operador, sala):
+    cliente = Client()
+    cliente.force_login(operador)
+
+    resposta = cliente.post(f"/tipos-sala/{sala.tipo_id}/excluir/", follow=True)
+
+    sala.refresh_from_db()
+    sala.tipo.refresh_from_db()
+    assert resposta.status_code == 200
+    assert Sala.objects.filter(pk=sala.pk).exists()
+    assert not sala.tipo.ativo
+    assert b"Tipo de sala Inform\xc3\xa1tica inativado; 1 sala vinculada." in resposta.content
+
+
+@pytest.mark.django_db
+def teste_coordenador_nao_pode_excluir_tipo_sala(db, tipos_sala):
+    garantir_grupos()
+    coordenador = OperadorAlmoxarifado.objects.create_user(
+        email="coordenador.tipos@fatec.sp.gov.br",
+        password="teste123",
+        nome="Coordenador",
+    )
+    coordenador.groups.add(Group.objects.get(name=GRUPO_COORDENADOR))
+    tipo = tipos_sala["Redes"]
+    cliente = Client()
+    cliente.force_login(coordenador)
+
+    resposta = cliente.post(f"/tipos-sala/{tipo.pk}/excluir/", follow=True)
+
+    tipo.refresh_from_db()
+    assert resposta.status_code == 200
+    assert TipoSala.objects.filter(pk=tipo.pk).exists()
+    assert tipo.ativo
+    assert b"Somente o perfil Administrador pode excluir ou inativar tipos de sala." in resposta.content
+
+
+@pytest.mark.django_db
+def teste_formulario_de_sala_mantem_o_tipo_inativo_atual(operador, sala):
+    cliente = Client()
+    cliente.force_login(operador)
+    sala.tipo.ativo = False
+    sala.tipo.save(update_fields=["ativo", "atualizado_em"])
+
+    resposta_edicao = cliente.get(f"/salas/{sala.pk}/editar/")
+    resposta_nova = cliente.get("/salas/nova/")
+
+    assert resposta_edicao.status_code == 200
+    assert sala.tipo in resposta_edicao.context["formulario"].fields["tipo"].queryset
+    assert resposta_nova.status_code == 200
+    assert sala.tipo not in resposta_nova.context["formulario"].fields["tipo"].queryset
 
 
 @pytest.mark.django_db
@@ -136,13 +238,13 @@ def teste_api_alternar_manutencao_da_sala(operador, sala):
 
 
 @pytest.mark.django_db
-def teste_mensagem_de_sala_cadastrada(operador):
+def teste_mensagem_de_sala_cadastrada(operador, tipos_sala):
     cliente = Client()
     cliente.force_login(operador)
 
     resposta = cliente.post(
         "/salas/nova/",
-        {"codigo": "lab-feedback", "tipo": Sala.Tipo.HARDWARE, "capacidade": 18},
+        {"codigo": "lab-feedback", "tipo": tipos_sala["Hardware"].pk, "capacidade": 18},
         follow=True,
     )
 
@@ -168,20 +270,20 @@ def teste_painel_exibe_filtros_e_seletor_acessivel(operador, sala, professor):
 
 
 @pytest.mark.django_db
-def teste_edicao_de_sala_descreve_as_alteracoes(operador, sala):
+def teste_edicao_de_sala_descreve_as_alteracoes(operador, sala, tipos_sala):
     cliente = Client()
     cliente.force_login(operador)
 
     resposta = cliente.post(
         f"/salas/{sala.pk}/editar/",
-        {"codigo": "lab09", "tipo": Sala.Tipo.REDES, "capacidade": 32},
+        {"codigo": "lab09", "tipo": tipos_sala["Redes"].pk, "capacidade": 32},
         follow=True,
     )
 
     assert resposta.status_code == 200
     sala.refresh_from_db()
     assert sala.capacidade == 32
-    assert sala.tipo == Sala.Tipo.REDES
+    assert sala.tipo == tipos_sala["Redes"]
     mensagens = [str(mensagem) for mensagem in resposta.context["messages"]]
     texto_mensagens = " ".join(mensagens)
     assert "Capacidade alterada de 40 para 32 lugares." in texto_mensagens
@@ -189,13 +291,13 @@ def teste_edicao_de_sala_descreve_as_alteracoes(operador, sala):
 
 
 @pytest.mark.django_db
-def teste_formulario_sala_exibe_codigo_duplicado(operador, sala):
+def teste_formulario_sala_exibe_codigo_duplicado(operador, sala, tipos_sala):
     cliente = Client()
     cliente.force_login(operador)
 
     resposta = cliente.post(
         "/salas/nova/",
-        {"codigo": f" {sala.codigo.lower()} ", "tipo": Sala.Tipo.REDES, "capacidade": 20},
+        {"codigo": f" {sala.codigo.lower()} ", "tipo": tipos_sala["Redes"].pk, "capacidade": 20},
     )
 
     assert resposta.status_code == 200
@@ -296,6 +398,7 @@ def teste_carregar_dados_e_execucao_repetida(db):
     quantidade_salas = Sala.objects.count()
     quantidade_professores = Professor.objects.count()
     quantidade_usos = UsoSala.objects.count()
+    quantidade_tipos = TipoSala.objects.count()
 
     call_command("carregar_dados")
 
@@ -303,5 +406,9 @@ def teste_carregar_dados_e_execucao_repetida(db):
     assert Sala.objects.count() == quantidade_salas
     assert Professor.objects.count() == quantidade_professores
     assert UsoSala.objects.count() == quantidade_usos
+    assert TipoSala.objects.count() == quantidade_tipos
+    assert TipoSala.objects.filter(nome__in=[
+        "Informática", "Redes", "Hardware", "Robótica", "Auditório",
+    ]).count() == 5
     assert Sala.objects.filter(status=Sala.Situacao.EM_USO).count() >= 1
     assert UsoSala.objects.filter(status_uso=UsoSala.Situacao.ENCERRADO).count() >= 1

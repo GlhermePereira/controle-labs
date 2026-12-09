@@ -8,11 +8,10 @@
 
 ## 2. Escopo Mínimo (100% focado no que a prova pede)
 1. **Login do Almoxarifado:** Acesso restrito ao operador do balcão.
-2. **CRUD de Salas:** Criar, listar, editar e excluir/inativar laboratórios (`Disponível`, `Em Uso`, `Em Manutenção`).
+2. **CRUD de Salas:** Criar, listar, editar e excluir/inativar laboratórios (`Disponível`, `Em Uso`, `Em Manutenção`), selecionando um tipo de sala ativo.
 3. **CRUD de Professores:** Criar, listar, editar e excluir/inativar professores (sem autocadastro).
 4. **CRUD de Uso Atual:** Registrar qual professor entrou na sala (pegou a chave), atualizar se necessário e encerrar o uso (devolveu a chave).
-
-*Fora deste primeiro momento (extras só se sobrar tempo): tela pública para aluno, agendamento futuro e relatórios.*
+5. **CRUD de Tipos de Sala:** Manter categorias como Informática, Redes, Hardware, Robótica e Auditório, preservando as salas vinculadas ao inativar um tipo.
 
 ---
 

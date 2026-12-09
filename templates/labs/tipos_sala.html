@@ -1,0 +1,46 @@
+{% extends "labs/base.html" %}
+{% block title %}Tipos de sala{% endblock %}
+{% block content %}
+<section class="pagina">
+  <header class="cabecalho-pagina">
+    <div><span class="sobretitulo">Cadastros</span><h1>Tipos de Sala</h1><p>Gerencie as categorias usadas para classificar os laboratórios.</p></div>
+    {% if pode_movimentar %}
+      <a class="botao botao-primario" href="{% url 'criar_tipo_sala' %}">Novo tipo</a>
+    {% endif %}
+  </header>
+  <section class="cartao-listagem">
+    <div class="tabela-responsiva">
+      <table class="tabela-registros">
+        <thead><tr><th>Nome</th><th>Salas vinculadas</th><th>Situação</th><th>Ações</th></tr></thead>
+        <tbody>
+          {% for tipo in tipos %}
+            <tr>
+              <td data-label="Nome">{{ tipo.nome }}</td>
+              <td data-label="Salas vinculadas">{{ tipo.quantidade_salas }}</td>
+              <td data-label="Situação">
+                {% if tipo.ativo %}<span class="selo selo-ativo">Ativo</span>{% else %}<span class="selo selo-inativo">Inativo</span>{% endif %}
+              </td>
+              <td data-label="Ações" class="acoes-registro">
+                <div class="acoes-registro-conteudo">
+                  {% if pode_movimentar %}
+                    <a class="botao botao-secundario botao-compacto" href="{% url 'editar_tipo_sala' tipo.pk %}">Editar</a>
+                  {% endif %}
+                  {% if pode_administrar %}
+                    <form method="post" action="{% url 'excluir_tipo_sala' tipo.pk %}" onsubmit="return confirm('{% if tipo.quantidade_salas %}Este tipo possui {{ tipo.quantidade_salas }} sala(s) vinculada(s) e será inativado. Confirma?{% else %}Confirma a exclusão permanente deste tipo?{% endif %}')">
+                      {% csrf_token %}
+                      <button class="botao botao-destrutivo botao-compacto" type="submit">{% if tipo.quantidade_salas %}Inativar{% else %}Excluir{% endif %}</button>
+                    </form>
+                  {% endif %}
+                  {% if not pode_movimentar %}<span class="texto-secundario">Somente leitura</span>{% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td class="celula-vazia" colspan="4">Nenhum tipo de sala cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}

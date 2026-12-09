@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import OperadorAlmoxarifado, Professor, Sala, UsoSala
+from .models import OperadorAlmoxarifado, Professor, Sala, TipoSala, UsoSala
 
 
 @admin.register(OperadorAlmoxarifado)
@@ -20,6 +20,13 @@ class OperadorAdmin(UserAdmin):
 class SalaAdmin(admin.ModelAdmin):
     list_display = ("codigo", "tipo", "capacidade", "status", "ativo")
     list_filter = ("status", "tipo", "ativo")
+
+
+@admin.register(TipoSala)
+class TipoSalaAdmin(admin.ModelAdmin):
+    list_display = ("nome", "ativo")
+    list_filter = ("ativo",)
+    search_fields = ("nome",)
 
 
 @admin.register(Professor)
